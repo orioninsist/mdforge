@@ -1,10 +1,12 @@
 # mdforge
 
-A token-bounded Markdown merging engine written in Rust.
+A Rust-based token-bounded Markdown merging engine designed for creating reliable large-document bundles while preserving Markdown structure.
 
-mdforge recursively discovers Markdown documents, processes them semantically, packs complete Markdown units according to an exact token limit, and generates deterministic merged Markdown output files with a detailed manifest.
+mdforge recursively discovers Markdown files, processes them semantically, calculates exact token usage, packs complete documents according to a configured token budget, and generates deterministic Markdown output parts with a detailed manifest.
 
-The main goal is preserving document structure while creating large Markdown bundles suitable for AI context windows, documentation systems, and archival workflows.
+Designed for AI workflows, documentation systems, and large context preparation.
+
+---
 
 ## Overview
 
@@ -18,10 +20,10 @@ Discovery
 Semantic Processing
       |
       v
-Token Counting
+Exact Token Counting
       |
       v
-Packing
+Token Budget Packing
       |
       v
 Markdown Rendering
@@ -30,76 +32,58 @@ Markdown Rendering
 Manifest Generation
 ```
 
-## Features
+---
 
-* Recursive Markdown file discovery
+# Core Philosophy
+
+mdforge follows a simple rule:
+
+**Never break a Markdown document unless absolutely necessary.**
+
+Markdown files are treated as atomic merge units.
+
+The system combines complete documents until the configured token limit is reached.
+
+Example:
+
+| File            |    Tokens |
+| --------------- | --------: |
+| document_001.md |     12000 |
+| document_002.md |     18000 |
+| document_003.md |     25000 |
+| document_004.md |     22000 |
+| **Total**       | **77000** |
+
+With:
+
+```
+--token-limit 80000
+```
+
+The files above stay together.
+
+The next document starts a new output part if it exceeds the remaining budget.
+
+This keeps generated Markdown files predictable and structurally safe.
+
+---
+
+# Features
+
+* Recursive Markdown discovery
 * Semantic Markdown parsing
 * Exact tokenizer-based token calculation
-* Token bounded Markdown merging
-* Document-level packing without unnecessary splitting
+* Token bounded output generation
+* Document-level packing
 * Deterministic output ordering
-* SHA256 output manifest generation
+* SHA256 manifest generation
 * Separate input and output directories
 * Atomic file writing
 * Rust performance and reliability
 
-## Design Philosophy
+---
 
-mdforge follows a simple rule:
-
-A Markdown document is treated as an atomic merge unit.
-
-The pipeline is:
-
-```
-Source Markdown File
-
-        |
-
-Parsed Document
-
-        |
-
-Packing Unit
-
-        |
-
-Token Budget Packing
-
-        |
-
-Rendered Output Part
-```
-
-The system does not randomly cut Markdown files into pieces.
-
-Instead, it combines complete Markdown documents until the configured token limit is reached.
-
-Example:
-
-Token limit:
-
-```
-80000 tokens
-```
-
-mdforge searches for the closest possible merge point:
-
-```
-File 1   12000 tokens
-File 2   18000 tokens
-File 3   25000 tokens
-File 4   22000 tokens
-
-Total:
-77000 tokens
-```
-
-The next file would exceed the limit, so a new output part starts.
-
-No document is partially copied into another part.
-
-## Architecture
+# Architecture
 
 ```
 src/
@@ -121,52 +105,53 @@ src/
 └── writer.rs
 ```
 
-## Processing Pipeline
+---
+
+# Processing Pipeline
 
 ```
 Discovery
 
-↓
+    |
 
 Reader
 
-↓
+    |
 
 Cleaner
 
-↓
+    |
 
 Markdown Parser
 
-↓
+    |
 
 Tokenizer
 
-↓
+    |
 
 Packer
 
-↓
+    |
 
 Renderer
 
-↓
+    |
 
 Writer
 ```
 
-## Installation
+---
 
-Clone the repository:
+# Installation
 
-```
+## Build From Source
+
+```bash
 git clone https://github.com/orioninsist/mdforge.git
-```
 
-Build:
-
-```
 cd mdforge
+
 cargo build --release
 ```
 
@@ -176,42 +161,70 @@ Binary:
 target/release/mdforge
 ```
 
-## Usage
+---
 
-Basic merge:
+# Quick Start
 
-```
+Merge Markdown documents:
+
+```bash
 mdforge ./docs ./output
 ```
 
-Custom token limit:
+Set token limit:
 
-```
+```bash
 mdforge ./docs ./output --token-limit 80000
-```
-
-Custom tokenizer:
-
-```
-mdforge ./docs ./output --tokenizer o200k_base
 ```
 
 Example:
 
-```
+```bash
 mdforge /path/to/docs /path/to/output --token-limit 75000
 ```
 
-## Configuration
+---
 
-| Option          | Description                          | Default    |
-| --------------- | ------------------------------------ | ---------- |
-| --token-limit   | Maximum tokens per output file       | 100000     |
-| --tokenizer     | Tokenizer encoding                   | o200k_base |
-| --toc-reserve   | Reserved tokens for metadata and TOC | 2000       |
-| --output-prefix | Output filename prefix               | merged     |
+# One Command Installation
 
-## Output Structure
+mdforge is designed to support simple machine setup.
+
+Future installation flow:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/orioninsist/mdforge/master/install.sh | bash
+```
+
+This will:
+
+| Step | Action                          |
+| ---- | ------------------------------- |
+| 1    | Check system requirements       |
+| 2    | Download mdforge                |
+| 3    | Build release binary            |
+| 4    | Install executable              |
+| 5    | Make mdforge available globally |
+
+After installation:
+
+```bash
+mdforge ./docs ./output --token-limit 80000
+```
+
+---
+
+# Configuration
+
+| Option            | Description                          | Default      |
+| ----------------- | ------------------------------------ | ------------ |
+| `--token-limit`   | Maximum tokens per output part       | `100000`     |
+| `--tokenizer`     | Tokenizer encoding                   | `o200k_base` |
+| `--toc-reserve`   | Reserved tokens for metadata and TOC | `2000`       |
+| `--output-prefix` | Output filename prefix               | `merged`     |
+
+---
+
+# Output Structure
 
 Example:
 
@@ -224,20 +237,28 @@ output/
 └── merge_manifest.json
 ```
 
-Each generated Markdown file respects the configured token limit.
+---
 
-## Manifest
+# Manifest
 
-mdforge creates a JSON manifest containing:
+Each execution creates:
 
-* Output file path
-* Token count
-* Character count
-* SHA256 checksum
+```
+merge_manifest.json
+```
+
+containing:
+
+| Field           | Description             |
+| --------------- | ----------------------- |
+| path            | Generated output file   |
+| token_count     | Exact token usage       |
+| character_count | Character count         |
+| sha256          | File integrity checksum |
 
 Example:
 
-```
+```json
 {
   "path": "merged_part_001_merged-markdown.md",
   "token_count": 75000,
@@ -246,7 +267,9 @@ Example:
 }
 ```
 
-## Example Result
+---
+
+# Example Workflow
 
 Input:
 
@@ -261,7 +284,7 @@ docs/
 
 Command:
 
-```
+```bash
 mdforge docs output --token-limit 80000
 ```
 
@@ -275,21 +298,39 @@ output/
 └── merge_manifest.json
 ```
 
-## Development
+---
+
+# Development
 
 Run tests:
 
-```
+```bash
 cargo test
 ```
 
 Build release:
 
-```
+```bash
 cargo build --release
 ```
 
-## Release Status
+---
+
+# Validation
+
+Current release validation:
+
+| Check                    | Status   |
+| ------------------------ | -------- |
+| Rust test suite          | ✅ Passed |
+| Release build            | ✅ Passed |
+| CLI verification         | ✅ Passed |
+| Real documentation merge | ✅ Passed |
+| Token limit validation   | ✅ Passed |
+
+---
+
+# Release
 
 Current version:
 
@@ -299,9 +340,25 @@ v0.1.0
 
 Initial stable release.
 
-## License
+---
+
+# Future Roadmap
+
+| Feature               | Status    |
+| --------------------- | --------- |
+| GitHub Release        | Completed |
+| README documentation  | Completed |
+| One-command installer | Planned   |
+| Prebuilt binaries     | Planned   |
+| crates.io package     | Planned   |
+| Automated releases    | Planned   |
+
+---
+
+# License
 
 See repository license information.
 
 ---
 
+ 
